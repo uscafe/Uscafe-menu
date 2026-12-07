@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6OROf7vO5ZFhdXA3cu9vuLMErQXV8Hw/6iooCii2oBg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iAreug9JkxJwweS+StwkwcE1BQRUxcfpIInAjaAq4qg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0A0A0A">
 <meta name="format-detection" content="telephone=no">
@@ -112,6 +112,11 @@ h2{margin:0;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-.01e
 .milkbtn .lbl b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .milkbtn.set{border-color:var(--ink);background:#FFFBF0}
 .badge{position:absolute;top:10px;inset-inline-start:10px;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--amber);font-size:11.5px;font-weight:800}
+.badge.sold{z-index:2;background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.card.out .photo img{filter:grayscale(1);opacity:.45}
+.card.out .name,.card.out .desc,.card.out .kcal{opacity:.55}
+.card.out .price b,.card.out .seg b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mute)}
+.card.out:hover{transform:none;box-shadow:none}
 mark{background:#FFE7A6;color:inherit;border-radius:3px;padding:0 1px}
 .empty{display:none;text-align:center;padding:60px 10px;color:var(--mute)}
 .empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
@@ -253,20 +258,22 @@ const SIZE = [ {en:"Medium", ar:"وسط", f:0, extra:null}, {en:"Large", ar:"ك�
 const EXTRAS = [ {en:"No extras", ar:"من غير إضافات", d:0, extra:null}, {en:"Extra cheese", ar:"جبنة زيادة", d:80, extra:10},
  {en:"Extra turkey", ar:"تركي زيادة", d:50, extra:10}, {en:"Extra roast beef", ar:"روست بيف زيادة", d:60, extra:10},
  {en:"Extra sauce", ar:"صوص زيادة", d:60, extra:10}, {en:"Extra Chipsy", ar:"شيبسي زيادة", d:80, extra:10} ];
+// OUT OF STOCK: write the English item name exactly as on the menu; delete it from the list when it is back
+const OUT_OF_STOCK = ["Back to Back","Salmon Sandwich","Smoked Turkey Lobes","Tiramisu","Cupcake Original","Cupcake Chocolate"];
 const NEW_ITEMS = ["hotdrinks-milk-tea","matcha-matcha-frappe","sandwich-salmon","dessert-cake-cycle","dessert-english-cake","dessert-tiramisu","dessert-red-velvet","sandwich-back-to-back","dessert-oreo-cookies","dessert-lotus-cookies","dessert-cupcake-original","dessert-cupcake-chocolate","dessert-cake-pops",
  "matcha-hot-matcha-latte","matcha-iced-matcha-latte","matcha-strawberry-matcha","matcha-mango-matcha","matcha-blueberry-matcha","matcha-coconut-matcha","matcha-vanilla-matcha","matcha-caramel-matcha","matcha-white-chocolate-matcha","matcha-spanish-matcha"];
 const T = {
  en:{lang:"عربي", hero:"Before lectures, there’s <em>US,</em>",
      quotes:["Small steps every day still add up to big results.","You don’t have to be ready. You just have to start.","Your future self is built in today’s lecture.","Progress, not perfection.","Hard days make strong minds.","One more page, one more step, one more win.","Discipline shows up on the days motivation doesn’t.","Dream big, study smart, sip slow.","Focus on your goal, not the noise.","Every expert was once a beginner.","Believe you can, and you’re halfway there.","Today’s effort is tomorrow’s pride."],
      stats:(i,c)=>[[i,"items"],[c,"sections"],[MILK.length,"milk options"]], ph:"Search the menu",
-     cur:"EGP", items:n=>n===1?"1 item":`${n} items`, sizes:["Single","Double"], ask:"Ask at the counter", new:"New",
+     cur:"EGP", items:n=>n===1?"1 item":`${n} items`, sizes:["Single","Double"], ask:"Ask at the counter", new:"New", out:"Out of stock",
      milk:"Milk", milkT:"Choose your milk", done:"Done", for:n=>`For ${n}`, kcal:"kcal", ing:"Ingredients", bread:"Bread", breadT:"Choose your bread", topping:"Topping", toppingT:"Choose your topping", syrup:"Syrup", syrupT:"Add a syrup", size:"Size", sizeT:"Choose your size", extras:"Extras", extrasT:"Add an extra",
      emptyT:"No results for", emptyS:"Try another name, like latte or mango.",
      note:`All prices in Egyptian pounds. Calories are approximate, worked out from our standard recipes with full-cream milk (they update when you pick another milk). Pictures show our cups and are for illustration. Extras (milk, size, syrup, toppings, bread) are charged as shown. Tell the barista your choices when you order. Updated ${UPDATED}.`},
  ar:{lang:"English", hero:"قبل المحاضرة، فيه <em>US,</em>",
      quotes:["خطوة صغيرة كل يوم… وفي الآخر هتلاقي نفسك وصلت.","مش لازم تبقى جاهز، المهم تبدأ.","بكرة بتاعك بيتبني في محاضرة النهارده.","مش لازم تبقى مثالي، المهم تبقى أحسن من امبارح.","الأيام الصعبة هي اللي بتقوّيك.","صفحة كمان، خطوة كمان… وهتكسب.","لما الحماس يخلص، الالتزام هو اللي بيكمّل.","احلم كبير، ذاكر صح، واشرب قهوتك على رواقة.","ركّز في هدفك وسيبك من الدوشة.","كل شاطر كان في يوم لسه بيبتدي.","صدّق إنك تقدر، وانت كده خلّصت نص المشوار.","تعب النهارده هو اللي هتتباهى بيه بكرة."],
      stats:(i,c)=>[[i,"صنف"],[c,"قسم"],[MILK.length,"أنواع حليب"]], ph:"دوّر في المنيو",
-     cur:"ج.م", items:n=>n===1?"صنف واحد":`${n} أصناف`, sizes:["سنجل","دبل"], ask:"اسأل عند الكاشير", new:"جديد",
+     cur:"ج.م", items:n=>n===1?"صنف واحد":`${n} أصناف`, sizes:["سنجل","دبل"], ask:"اسأل عند الكاشير", new:"جديد", out:"غير متوفر حالياً",
      milk:"الحليب", milkT:"اختار نوع الحليب", done:"تم", for:n=>`لـ ${n}`, kcal:"سعر حراري", ing:"المكونات", bread:"العيش", breadT:"اختار نوع العيش", topping:"التوبينج", toppingT:"اختار التوبينج", syrup:"السيرب", syrupT:"ضيف سيرب", size:"الحجم", sizeT:"اختار الحجم", extras:"الإضافات", extrasT:"ضيف إضافة",
      emptyT:"مفيش نتايج لـ", emptyS:"جرّب اسم تاني زي لاتيه أو مانجو.",
      note:`كل الأسعار بالجنيه المصري. السعرات الحرارية تقريبية ومحسوبة من وصفاتنا الأساسية بالحليب كامل الدسم (وبتتغير لما تختار نوع حليب تاني). الصور توضيحية بأكوابنا. الإضافات (الحليب، الحجم، السيرب، التوبينج، العيش) بتتحسب زي ما هو مكتوب. قول للباريستا اختياراتك وانت بتطلب. آخر تحديث ${UPDATED}.`}
@@ -277,7 +284,7 @@ const deepFreeze = o => { if(o && typeof o === "object" && !Object.isFrozen(o)){
 // every item gets its own unique key (two items can share a picture, e.g. brownies piece + box)
 const KEYED = []; const BYKEY = Object.create(null);
 MENU.forEach((c,ci)=>c.items.forEach((it,ii)=>{ const key = `k${ci}-${ii}`; BYKEY[key] = it; KEYED.push([key,it,c]); }));
-[MENU, IMG, MILK, TOPPING, BREAD, SYRUP, SYRUP_RB, SIZE, EXTRAS, NEW_ITEMS, T, KEYED].forEach(deepFreeze); Object.freeze(BYKEY);
+[MENU, IMG, MILK, TOPPING, BREAD, SYRUP, SYRUP_RB, SIZE, EXTRAS, NEW_ITEMS, OUT_OF_STOCK, T, KEYED].forEach(deepFreeze); Object.freeze(BYKEY);
 const IMG_OK = /^[A-Za-z0-9+/]+={0,2}$/;          // only accept clean base64 pictures
 const SAFE_ID = /^[a-z0-9-]+$/;
 
@@ -351,11 +358,12 @@ function buildMenu(){
    <div class="sh rv"><h2 id="h-${c.id}">${esc(lang==="ar"?c.ar:c.en)}</h2><span class="count"></span></div>
    <div class="grid">${c.items.map((it,i)=>{
      const key = `k${ci}-${i}`, name = lang==="ar"?it.ar:it.en, pic = IMG[it.img];
-     return `<article class="card rv" style="--i:${i%4}" data-key="${key}">
-       ${NEW_ITEMS.includes(it.img)?`<span class="badge">${esc(t.new)}</span>`:""}
+     const out = OUT_OF_STOCK.includes(it.en);
+     return `<article class="card rv${out?" out":""}" style="--i:${i%4}" data-key="${key}">
+       ${out?`<span class="badge sold">${esc(t.out)}</span>`:NEW_ITEMS.includes(it.img)?`<span class="badge">${esc(t.new)}</span>`:""}
        <div class="photo">${typeof pic==="string" && IMG_OK.test(pic)?`<img src="data:image/webp;base64,${pic}" alt="${esc(name)}" loading="lazy" decoding="async" draggable="false">`:""}</div>
        <div class="body"><div class="name"></div><div class="desc"></div>
-        <div class="foot">${Array.isArray(it.p)?priceBox(key,t)+`<div class="meta"><span class="kcal" data-k="${key}">${kcalInner(key,t)}</span></div>`:`<div class="meta">${priceBox(key,t)}<span class="kcal" data-k="${key}">${kcalInner(key,t)}</span></div>`}${["size","milk","syrup","topping","bread","extras"].filter(x=>it[x]).map(x=>optBtn(key,x,t)).join("")}</div></div>
+        <div class="foot">${Array.isArray(it.p)?priceBox(key,t)+`<div class="meta"><span class="kcal" data-k="${key}">${kcalInner(key,t)}</span></div>`:`<div class="meta">${priceBox(key,t)}<span class="kcal" data-k="${key}">${kcalInner(key,t)}</span></div>`}${out?"":["size","milk","syrup","topping","bread","extras"].filter(x=>it[x]).map(x=>optBtn(key,x,t)).join("")}</div></div>
      </article>`;}).join("")}</div></section>`).join("");
  filterMenu(true);
 }
